@@ -19,7 +19,7 @@ Prerequisites: .NET SDK 10 and Node 24 for the accompanying frontends.
 
 ```powershell
 dotnet restore --locked-mode
-dotnet test
+dotnet build
 $env:ASPNETCORE_ENVIRONMENT='Development'
 dotnet run --project RentBuild.Platform --no-launch-profile --urls http://127.0.0.1:5080
 ```

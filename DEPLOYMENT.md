@@ -4,7 +4,7 @@ Compose runs the .NET API and MySQL. The API uses a multi-stage Dockerfile with 
 
 ## Folder layout
 
-Each ZIP creates its own project folder. Compose runs from `rentbuild-platform`. Extract the three ZIP archives as sibling folders if you also want to run the webapp and landing locally or run the full browser integration suite.
+Each ZIP creates its own project folder. Compose runs from `rentbuild-platform`. Extract the three ZIP archives as sibling folders if you also want to run the webapp and landing locally.
 
 ```text
 rentbuild-platform/
@@ -42,7 +42,7 @@ Email delivery states: `SKIPPED`, `PENDING`, `SENDING`, `SENT`, `FAILED`. Failed
 
 Set `MAIL_PROVIDER=sendgrid`, `SENDGRID_API_KEY` to a key with Mail Send permissions, and `SENDGRID_FROM_EMAIL` to an address verified in your SendGrid account. `SENDGRID_FROM_NAME` defaults to RentBuild. Store these values in the ignored backend `.env` and recreate the API container after changing them. The backend uses the [SendGrid Mail Send API](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) for rental emails, verification and password recovery. The inbox bell uses the RentBuild API independently of the email provider.
 
-Enable `NOTIFICATION_EMAIL_ENABLED=true` to send rental emails. Enable `VERIFICATION_REQUIRED=true` only if you intend to require email verification at sign-in. The default settings let you demo the in-app inbox without email credentials. The tests verify the SendGrid request format and error handling against a simulated HTTP response. A verified sender and API key are required to test delivery through the actual account.
+Enable `NOTIFICATION_EMAIL_ENABLED=true` to send rental emails. Enable `VERIFICATION_REQUIRED=true` only if you intend to require email verification at sign-in. The default settings let you demo the in-app inbox without email credentials. A verified sender and API key are required to test delivery through the actual account.
 
 ## Email verification, Stripe and geographic search
 
@@ -57,8 +57,6 @@ To try the Stripe sandbox locally, sign in to the Stripe CLI with your test acco
 For geographic search set `MAPS_ENABLED=true` and `GOOGLE_MAPS_API_KEY` to a server key authorized for Google Geocoding API v4. Search is available from the active-rentals screen. The API verifies rental participation before contacting Google. It returns a reference address/coordinates and a Google Maps link; it does not store locations or provide GPS tracking. Provider setup, quotas and billing belong to your Google account.
 
 Verification tokens and checkout reservations use new additive tables, `iam_email_verifications` and `subscriptions_checkouts`. Their initialization preserves existing business tables and accounts. SMTP/Stripe/Google secrets belong only in the ignored backend `.env`; never place them in `VITE_*` values. The persistent API volume stores Data Protection keys used for queued verification links.
-
-Local contract verification is available with `npm run test:external` in the webapp. It enables these features against localhost SMTP, Stripe and geocoding test servers, and covers the real Vue/.NET integration. No actual Stripe/Google account or external email provider was contacted during these tests. Real provider credentials and a Docker host are still needed to validate a live deployment.
 
 ## Existing databases
 
@@ -99,16 +97,8 @@ dotnet run --project RentBuild.Platform --no-launch-profile --urls http://127.0.
 ## Verification
 
 ```powershell
-# rentbuild-platform
-dotnet test
-# rentbuild-webapp
-npm test
-npm run build
-npm run test:e2e
-npm run test:real
-# rentbuild-website
-npm run build
-npm test
+dotnet build
+Invoke-RestMethod http://127.0.0.1:5080/health
 ```
 
-For installed Chrome, set `$env:PLAYWRIGHT_CHANNEL='chrome'`. For `test:real`, keep the website and platform directories adjacent, build the backend first, and set `DOTNET_EXE` if the SDK executable is not on PATH. This suite starts an isolated SQLite-backed .NET API, Vue, the actual website, and a localhost SMTP test receiver. Its runtime data stays under `.test-runtime`; it does not touch user databases or send external mail. The old browser suite continues to use Fake API fixtures exclusively for regression checks.
+Run the API before calling `/health`. In Development, open `/scalar/v1` to try requests interactively. From the webapp, register and sign in, open the notifications bell, mark an item as read and reload to verify that the status persists.
