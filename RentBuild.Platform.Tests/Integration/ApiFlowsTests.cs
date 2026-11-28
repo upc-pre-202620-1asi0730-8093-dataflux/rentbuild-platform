@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using Xunit;
 namespace RentBuild.Platform.Tests.Integration;
 
-public sealed class ApiFlowsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed partial class ApiFlowsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     async Task<JsonObject> Send(HttpClient c, HttpMethod method, string path, object? data = null, int status = 200)
     {

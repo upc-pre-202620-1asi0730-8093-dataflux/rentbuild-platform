@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 namespace RentBuild.Platform.Tests;
+
 public sealed class InitialFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Testing");
 }
-public sealed class StartupTests(InitialFactory factory) : IClassFixture<InitialFactory>
+public sealed class StartupTests(RentBuild.Platform.Tests.Integration.ApiFactory factory) : IClassFixture<RentBuild.Platform.Tests.Integration.ApiFactory>
 {
     [Fact]
     public async Task BaseStartsWithoutImplementationsOfOtherContexts()

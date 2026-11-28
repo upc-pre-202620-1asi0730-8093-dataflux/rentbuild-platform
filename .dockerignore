@@ -1,6 +1,10 @@
+.git
 **/bin
 **/obj
 **/data
-**/TestResults
-.git
 .env
+.env.*
+!.env.example
+TestResults
+*.zip
+.idea

@@ -31,5 +31,7 @@ public sealed class CompanyProfile : AggregateRoot
         Rule.Require(PhoneNumber.Length <= 30, "Phone number too long");
         CompanyName = Rule.Text(company, "Company name");
         Address = address.Validate();
+        if (Id > 0)
+            Raise("CompanyProfileUpdated");
     }
 }

@@ -1,0 +1,60 @@
+name: rentbuild
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run scripts/Initialize-Local.ps1}
+      MYSQL_DATABASE: rentbuild
+      MYSQL_USER: rentbuild
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run scripts/Initialize-Local.ps1}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" --password=\"$$MYSQL_PASSWORD\" \"$$MYSQL_DATABASE\" --execute='SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  api:
+    image: rentbuild-platform:local
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-5080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: MySql
+      Database__InitializeSchema: "true"
+      ConnectionStrings__DefaultConnection: Server=mysql;Port=3306;Database=rentbuild;User=rentbuild;Password=${MYSQL_PASSWORD};
+      Jwt__Key: ${JWT_KEY:?Run scripts/Initialize-Local.ps1}
+      Notifications__EmailEnabled: ${NOTIFICATION_EMAIL_ENABLED:-false}
+      Cors__Origins__0: ${WEBAPP_PUBLIC_URL:-http://localhost:5173}
+      Cors__Origins__1: ${WEBAPP_SECONDARY_ORIGIN:-http://127.0.0.1:5173}
+      Notifications__WebAppUrl: ${WEBAPP_PUBLIC_URL:-http://localhost:5173}
+      Verification__Required: ${VERIFICATION_REQUIRED:-false}
+      Verification__WebAppUrl: ${WEBAPP_PUBLIC_URL:-http://localhost:5173}
+      Stripe__Enabled: ${STRIPE_ENABLED:-false}
+      Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Stripe__WebAppUrl: ${WEBAPP_PUBLIC_URL:-http://localhost:5173}
+      Maps__Enabled: ${MAPS_ENABLED:-false}
+      Maps__ApiKey: ${GOOGLE_MAPS_API_KEY:-}
+      Mail__Provider: ${MAIL_PROVIDER:-smtp}
+      Mail__ResetUrl: ${WEBAPP_PUBLIC_URL:-http://localhost:5173}/iam/reset-password
+      SendGrid__ApiKey: ${SENDGRID_API_KEY:-}
+      SendGrid__FromEmail: ${SENDGRID_FROM_EMAIL:-}
+      SendGrid__FromName: ${SENDGRID_FROM_NAME:-RentBuild}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__EnableSsl: ${SMTP_SSL:-true}
+      Smtp__From: ${SMTP_FROM:-}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+    volumes:
+      - api-data:/app/data
+    depends_on:
+      mysql:
+        condition: service_healthy
+volumes:
+  mysql-data:
+  api-data:

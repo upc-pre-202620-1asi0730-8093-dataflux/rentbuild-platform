@@ -14,7 +14,7 @@ public static class ResultActionAssembler
             ErrorKind.Forbidden => 403,
             ErrorKind.Unauthorized => 401,
             ErrorKind.Conflict => 409,
-            ErrorKind.Unavailable => 501,
+            ErrorKind.Unavailable => 503,
             _ => 400
         };
         var problem = new ProblemDetails { Status = status, Title = error.Kind.ToString(), Detail = error.Message, Type = "https://httpstatuses.com/" + status };
