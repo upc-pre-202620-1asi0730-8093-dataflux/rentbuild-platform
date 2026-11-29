@@ -1,52 +1,45 @@
-# RentBuild Platform
+# RentBuild Platform — DataFlux
 
-Base inicial para los cinco integrantes. ASP.NET Core / .NET 10, arquitectura por contextos con Domain, Application, Infrastructure e Interfaces.
+REST API for construction equipment rentals. Built with .NET 10, ASP.NET Core, Entity Framework Core, SQLite for local development and MySQL for containers. Domain, application, infrastructure and REST interfaces are organized into IAM, Profiles, Inventory, Rentals, Maintenance and Subscriptions.
 
-## Clonar y ejecutar
+## Included workflows
+
+- Registration, JWT sign-in, account/profile management and password recovery/reset.
+- Equipment catalog, availability, reservations and rental lifecycle with ownership and subscription checks.
+- Maintenance, incidents, equipment history and controlled reactivation.
+- Plans, subscriptions, changes and cancellations.
+- Persistent notifications from six contexts, private inboxes, localized messages and idempotent read acknowledgements.
+- Optional SendGrid or local SMTP delivery for rental email, verification and recovery. Stripe test checkout and participant-scoped geographic address lookup.
+
+Notification projections commit inside the originating business transaction. External SMTP delivery happens after commit. Checkout reserves a durable idempotency reference, retrieves the provider's session and validates price, currency, test mode and ownership before activating a plan. Browser claims do not authorize payment.
+
+## Run locally
+
+Prerequisites: .NET SDK 10 and Node 24 for the accompanying frontends.
 
 ```powershell
-git clone -b develop https://github.com/upc-pre-202620-1asi0730-8093-dataflux/rentbuild-platform.git
-cd rentbuild-platform
-dotnet restore
+dotnet restore --locked-mode
 dotnet build
-dotnet test
-dotnet run --project RentBuild.Platform
+$env:ASPNETCORE_ENVIRONMENT='Development'
+dotnet run --project RentBuild.Platform --no-launch-profile --urls http://127.0.0.1:5080
 ```
 
-API de arranque: http://127.0.0.1:5080/health. Documentación: http://127.0.0.1:5080/scalar/v1.
+Health: http://127.0.0.1:5080/health. Development API documentation: http://127.0.0.1:5080/scalar/v1.
 
-La base arranca sin completar funcionalidades de los demás integrantes. No contiene cuentas, catálogos ni lógica comercial terminada. SQLite está disponible para desarrollo y MySQL mediante Database__Provider y ConnectionStrings__DefaultConnection. No se suben bases, contraseñas ni claves locales.
+Development initializes SQLite under the ignored API data directory. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
 
-## Ramas
+## Containers and external configuration
 
-- main: permanece sin archivos.
-- develop: base común que todos clonan.
-- feature/maintenance: la misma base más el avance del integrante 4.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the multi-stage Docker build for the API, MySQL setup, frontend connection and feature switches.
 
-Cada compañero crea su rama desde develop. Las funcionalidades se integran mediante pull requests hacia develop, sin publicar directamente en main. Los nombres de ramas no necesitan el prefijo ddd.
+From this repository, with Docker running:
 
-| Integrante | Contextos | Rama sugerida |
-| --- | --- | --- |
-| 1 | IAM y Profiles | feature/iam-profiles |
-| 2 | Inventory y Subscriptions | feature/inventory-subscriptions |
-| 3 | Rentals | feature/rentals |
-| 4 | Maintenance | feature/maintenance |
-| 5 | Integración, persistencia y pruebas | feature/integration |
+```powershell
+./scripts/Start-Containers.ps1
+```
 
-## Incorporar un contexto
+The script creates a local ignored environment file and starts the API and MySQL. The webapp and landing run separately. Verification, Stripe and Maps are configured through backend environment variables. Stripe supports test payments only.
 
-1. Añadir sus agregados, comandos, consultas, repositorios, recursos y controladores dentro del contexto.
-2. Crear una clase pública sin parámetros que implemente IPlatformModule en Infrastructure/Configuration.
-3. Registrar servicios con Register y configurar entidades y relaciones con ConfigureModel. Los módulos se descubren dentro del ensamblado de la API.
-4. Proveer las facades públicas de su contexto. Los contratos iniciales de Inventory, Rentals y Subscriptions permiten que Maintenance compile; los proveedores provisionales devuelven 501 CONTEXT_PENDING, sin simular resultados de negocio. Registrar la implementación real con AddScoped para sustituir el proveedor provisional.
-5. Añadir las pruebas del caso de uso y ejecutar dotnet build y dotnet test antes del pull request.
+## Team and provenance
 
-El repositorio común no contiene implementaciones de otros integrantes. La autenticación JWT está preparada; el módulo IAM debe incorporar la emisión y la comprobación del estado de cuenta y revocación de tokens. No se desactiva la autorización de los controladores.
-
-InitializeSchema usa EnsureCreated solo como arranque de desarrollo con módulos presentes. Al integrar nuevos módulos sobre una base que ya tiene tablas, se deben preparar migraciones EF y conservar sus datos; EnsureCreated no actualiza un esquema existente. Las consultas agregadas con colecciones deben configurar AutoInclude o sobrescribir Query en su repositorio.
-
-La estructura toma como referencia el inicio de RQLS26/buildline-platform (88ad0afdf0ce2c68fc5b8f6bf8455513ac429ecd). Se adapta la configuración y los nombres a RentBuild; las implementaciones posteriores del ejemplo no se importan.
-
-## Integración del inicio publicado por el equipo
-
-Se conserva en el historial el inicio publicado en bb6a6bc. Se unificaron la solución y la configuración con la base modular comprobada; los archivos generados de obj y de Rider quedan excluidos. Se conserva appsettings.Production.json para los niveles de registro. En producción, configurar Jwt__Key y ConnectionStrings__DefaultConnection mediante variables de entorno; ASP.NET Core no sustituye marcadores %VARIABLE% dentro de JSON. Las versiones de paquetes son las fijadas en packages.lock.json y comprobadas con las pruebas de esta base.
+See [CONTRIBUTORS.md](CONTRIBUTORS.md). This local integration adapts behavior from user-supplied MaquiGest Java/Angular archives into RentBuild's existing .NET/Vue stack. The supplied Learning Center Docker files guide container structure. The separate RentBuild report remains untouched. No commits or remote updates were created for this delivery.

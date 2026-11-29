@@ -9,7 +9,7 @@ public sealed class CommandGate
 {
     public SemaphoreSlim Semaphore { get; } = new(1, 1);
 }
-public sealed class UnitOfWork(AppDbContext db, CommandGate gate, ILogger<UnitOfWork> logger) : IUnitOfWork
+public sealed class UnitOfWork(AppDbContext db, CommandGate gate, ILogger<UnitOfWork> logger, RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationProjection notifications) : IUnitOfWork
 {
     public Task FlushAsync() => db.SaveChangesAsync();
     public async Task<T> ExecuteAsync<T>(Func<Task<T>> action)
@@ -25,7 +25,10 @@ public sealed class UnitOfWork(AppDbContext db, CommandGate gate, ILogger<UnitOf
                 var aggregates = db.ChangeTracker.Entries<AggregateRoot>().Select(e => e.Entity).Where(e => e.DomainEvents.Count > 0).ToList();
                 foreach (var root in aggregates)
                     foreach (var e in root.DomainEvents)
+                    {
                         db.Add(new DomainEventLog { AggregateType = root.GetType().Name, AggregateId = root.Id, Name = e.Name, OccurredAt = e.OccurredAt });
+                        notifications.Append(root, e);
+                    }
                 await db.SaveChangesAsync();
                 await transaction.CommitAsync();
                 foreach (var root in aggregates)

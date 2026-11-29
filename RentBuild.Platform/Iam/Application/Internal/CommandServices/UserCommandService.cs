@@ -12,7 +12,7 @@ using RentBuild.Platform.Shared.Domain.Repositories;
 using RentBuild.Platform.Shared.Domain.Model.Errors;
 namespace RentBuild.Platform.Iam.Application.Internal.CommandServices;
 
-public sealed class UserCommandService(IUserRepository users, IPasswordResetTokenRepository resets, IHashingService hashing, ITokenService tokens, IProfileRegistration profiles, IRecoveryMailSender mail, IUnitOfWork work, CommandExecutor executor) : IUserCommandService
+public sealed class UserCommandService(IUserRepository users, IPasswordResetTokenRepository resets, IHashingService hashing, ITokenService tokens, IProfileRegistration profiles, IRecoveryMailSender mail, IEmailVerification verification, IUnitOfWork work, CommandExecutor executor) : IUserCommandService
 {
     static void Password(string value) => Rule.Require(value is not null && value.Length >= 8 && Encoding.UTF8.GetByteCount(value) <= 72, "Password must contain at least 8 characters and at most 72 UTF-8 bytes");
     public Task<Result<AuthSession>> Handle(SignUpCommand c) => executor.ExecuteAsync(async () =>
@@ -24,6 +24,7 @@ public sealed class UserCommandService(IUserRepository users, IPasswordResetToke
         await users.AddAsync(user);
         await work.FlushAsync();
         await profiles.Create(user.Id, c.FirstName, c.LastName, email, c.CompanyName);
+        await verification.Queue(user.Id);
         return new AuthSession(user.Id, user.Email, user.Role, user.Status);
     });
     public Task<Result<AuthSession>> Handle(SignInCommand c) => executor.ExecuteAsync(async () =>
@@ -32,6 +33,7 @@ public sealed class UserCommandService(IUserRepository users, IPasswordResetToke
         var email = (c.Email ?? "").Trim().ToLowerInvariant();
         var user = (await users.ListAsync()).FirstOrDefault(u => u.Email == email);
         Rule.Require(user is not null && hashing.Verify(c.Password!, user.PasswordHash) && user.Status == "active", "Invalid email or password", ErrorKind.Unauthorized, "INVALID_CREDENTIALS");
+        Rule.Require(!verification.Required || await verification.IsVerified(user!.Id), "Verify your email before signing in", ErrorKind.Forbidden, "EMAIL_NOT_VERIFIED");
         return new AuthSession(user!.Id, user.Email, user.Role, user.Status, tokens.Issue(user));
     });
     public Task<Result<object>> Handle(RequestPasswordRecoveryCommand c) => executor.ExecuteAsync<object>(async () =>

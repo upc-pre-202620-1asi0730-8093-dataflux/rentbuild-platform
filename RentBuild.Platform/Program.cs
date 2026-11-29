@@ -42,10 +42,15 @@ if (string.IsNullOrWhiteSpace(key))
 {
     if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
         throw new InvalidOperationException("Configure Jwt__Key with at least 32 random characters");
-    var path = Path.Combine(builder.Environment.ContentRootPath, "data", ".dev-jwt-key");
-    if (!File.Exists(path))
-        File.WriteAllText(path, Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
-    key = File.ReadAllText(path);
+    if (builder.Environment.IsEnvironment("Testing"))
+        key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    else
+    {
+        var path = Path.Combine(builder.Environment.ContentRootPath, "data", ".dev-jwt-key");
+        if (!File.Exists(path))
+            File.WriteAllText(path, Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
+        key = File.ReadAllText(path);
+    }
 }
 if (Encoding.UTF8.GetByteCount(key) < 32) throw new InvalidOperationException("Jwt key must be at least 32 bytes");
 var jwt = new JwtSettings(key, builder.Configuration["Jwt:Issuer"] ?? "RentBuild", builder.Configuration["Jwt:Audience"] ?? "RentBuild.WebApp");
@@ -63,7 +68,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateLifetime = true,
         ClockSkew = TimeSpan.FromSeconds(15)
     };
-    options.Events = new JwtBearerEvents { OnTokenValidated = async context => { var id = int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var value) ? value : 0; var user = await context.HttpContext.RequestServices.GetRequiredService<IUserRepository>().FindByIdAsNoTrackingAsync(id); if (user is null || user.Status != "active" || context.Principal?.FindFirstValue("tokenVersion") != user.TokenVersion.ToString()) context.Fail("Account or token is no longer active"); } };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var services = context.HttpContext.RequestServices;
+            var id = int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var value) ? value : 0;
+            var user = await services.GetRequiredService<IUserRepository>().FindByIdAsNoTrackingAsync(id);
+            var verification = services.GetRequiredService<RentBuild.Platform.Iam.Application.Internal.OutboundServices.IEmailVerification>();
+            if (user is null || user.Status != "active" || context.Principal?.FindFirstValue("tokenVersion") != user.TokenVersion.ToString()
+                || verification.Required && !await verification.IsVerified(id))
+                context.Fail("Account or token is no longer active");
+        }
+    };
 });
 builder.Services.AddAuthorization();
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://127.0.0.1:5173", "http://localhost:5173"];
@@ -79,6 +96,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (builder.Configuration.GetValue("Database:InitializeSchema", false))
         await db.Database.EnsureCreatedAsync();
+    await RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationSchema.EnsureAsync(db);
+    await RentBuild.Platform.Shared.Infrastructure.Integrations.IntegrationSchema.EnsureAsync(db);
     await DatabaseSeeder.Seed(db);
 }
 app.MapGet("/health", () => Results.Ok(new { status = "ok", application = "RentBuild.Platform" })).AllowAnonymous();

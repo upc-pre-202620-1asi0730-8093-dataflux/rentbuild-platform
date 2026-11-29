@@ -68,12 +68,25 @@ using RentBuild.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.R
 using RentBuild.Platform.Iam.Infrastructure.Hashing.BCrypt.Services;
 using RentBuild.Platform.Iam.Infrastructure.Tokens.Jwt.Services;
 using RentBuild.Platform.Iam.Infrastructure.Mail;
+using RentBuild.Platform.Shared.Infrastructure.Integrations;
 namespace RentBuild.Platform.Shared.Infrastructure.Configuration;
 
 public static class DependencyInjection
 {
     public static IServiceCollection AddBoundedContexts(this IServiceCollection services)
     {
+        services.AddScoped<RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationProjection>();
+        services.AddHostedService<RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationEmailWorker>();
+        services.AddHttpClient("Stripe", client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddHttpClient("Maps", client => client.Timeout = TimeSpan.FromSeconds(8));
+        services.AddHttpClient(MailTransport.SendGridClient)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddScoped<MailTransport>();
+        services.AddScoped<IEmailVerification, EmailVerificationService>();
+        services.AddHostedService<VerificationEmailWorker>();
+        services.AddScoped<RentBuild.Platform.Subscriptions.Application.Internal.OutboundServices.IStripeGateway, RentBuild.Platform.Subscriptions.Infrastructure.Payment.StripeGateway>();
+        services.AddScoped<RentBuild.Platform.Subscriptions.Application.Internal.OutboundServices.ICheckoutService, RentBuild.Platform.Subscriptions.Infrastructure.Payment.CheckoutService>();
+        services.AddScoped<RentBuild.Platform.Rentals.Application.Internal.OutboundServices.Acl.IRentalLocationLookup, RentBuild.Platform.Rentals.Infrastructure.Geolocation.RentalLocationLookup>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<CommandGate>();
         services.AddScoped<CommandExecutor>();
@@ -81,7 +94,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentActor, CurrentActor>();
         services.AddScoped<IHashingService, HashingService>();
         services.AddScoped<ITokenService, TokenService>();
-        services.AddScoped<IRecoveryMailSender, SmtpRecoveryMailSender>();
+        services.AddScoped<IRecoveryMailSender, RecoveryMailSender>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<ICompanyProfileRepository, CompanyProfileRepository>();

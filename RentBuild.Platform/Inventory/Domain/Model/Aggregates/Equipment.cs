@@ -35,6 +35,8 @@ public sealed class Equipment : AggregateRoot
         CategoryId = categoryId;
         Location = Rule.Text(location, "Location");
         RentalRate = rate;
+        if (Id > 0)
+            Raise("EquipmentUpdated");
     }
     public bool IsAvailable(DateOnly start, DateOnly end)
     {
