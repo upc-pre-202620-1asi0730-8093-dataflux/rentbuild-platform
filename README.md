@@ -34,6 +34,18 @@ API documentation (also published in production unless `Documentation__Enabled=f
 
 Development initializes SQLite under the ignored API data directory. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
 
+## Tests
+
+`RentBuild.Platform.Tests` contains unit and integration tests with xUnit:
+
+- `Architecture`: each bounded context keeps its layers and does not depend on other contexts.
+- `Domain`: business rules for prices, calendar, reservations, subscriptions, requests and maintenance.
+- `Integration`: API flows over an in-memory test server with SQLite, including the rental lifecycle contract (approvals, deliveries, returns and availability).
+
+```powershell
+dotnet test
+```
+
 ## Deploy to Render
 
 `render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The default SQLite database resets on each deploy; for persistent data set `Database__Provider=MySql` and `ConnectionStrings__DefaultConnection` to a cloud MySQL. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
