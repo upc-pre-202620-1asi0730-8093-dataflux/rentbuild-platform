@@ -87,4 +87,17 @@ public sealed partial class ApiFlowsTests
         await Send(owner.Client, HttpMethod.Post, "deliveries", new { rentalId, deliveredAt = DateTimeOffset.UtcNow, notes = "Too early" }, 400);
         Assert.Equal("CONFIRMED", (await Send(owner.Client, HttpMethod.Get, "rentals/" + rentalId))["status"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task EquipmentReservationsCannotBePatchedDirectly()
+    {
+        var owner = await Account("rental_company");
+        await Subscribe(owner.Client, owner.Id);
+        int equipment = Id(await Equipment(owner.Client, owner.Id));
+        await Send(owner.Client, HttpMethod.Patch, "equipment/" + equipment, new
+        {
+            availabilityBlocks = new[] { new { id = 1, startDate = DateTimeOffset.UtcNow, endDate = DateTimeOffset.UtcNow.AddDays(1) } }
+        }, 400);
+        Assert.Empty((await Send(owner.Client, HttpMethod.Get, "equipment/" + equipment))["availabilityBlocks"]!.AsArray());
+    }
 }
