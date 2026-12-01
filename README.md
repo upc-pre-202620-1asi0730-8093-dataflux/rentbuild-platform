@@ -28,6 +28,18 @@ Health: http://127.0.0.1:5080/health. Development API documentation: http://127.
 
 Development initializes SQLite under the ignored API data directory. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
 
+## Tests
+
+`RentBuild.Platform.Tests` contains unit and integration tests with xUnit:
+
+- `Architecture`: each bounded context keeps its layers and does not depend on other contexts.
+- `Domain`: business rules for prices, calendar, reservations, subscriptions, requests and maintenance.
+- `Integration`: API flows over an in-memory test server with SQLite, including the rental lifecycle contract (approvals, deliveries, returns and availability).
+
+```powershell
+dotnet test
+```
+
 ## Containers and external configuration
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the multi-stage Docker build for the API, MySQL setup, frontend connection and feature switches.
