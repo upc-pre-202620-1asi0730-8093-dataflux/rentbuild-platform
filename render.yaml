@@ -1,0 +1,30 @@
+# Render Blueprint for the RentBuild Platform API.
+# Render > New > Blueprint > select this repository. It builds the existing Dockerfile.
+# Database: SQLite on the instance by default (data resets on each deploy, enough for the demo).
+# For persistent data, set Database__Provider=MySql and ConnectionStrings__DefaultConnection
+# to a cloud MySQL (for example TiDB Cloud) in the Render dashboard.
+services:
+  - type: web
+    name: rentbuild-platform
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Sqlite
+      - key: Database__InitializeSchema
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        value: Data Source=/app/data/rentbuild.db
+      - key: Jwt__Key
+        generateValue: true
+      - key: Documentation__Enabled
+        value: "true"
+      - key: Cors__Origins__0
+        value: https://dataflux-webapp.vercel.app
+      - key: Cors__Origins__1
+        value: http://localhost:5173
