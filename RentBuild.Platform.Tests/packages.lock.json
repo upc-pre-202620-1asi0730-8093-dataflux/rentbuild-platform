@@ -597,6 +597,11 @@
           "SQLitePCLRaw.core": "2.1.11"
         }
       },
+      "Swashbuckle.AspNetCore.SwaggerUI": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "Mu0j015xm7W/Axz6J6bXrh+/qEiyUGQUIGrWWvivv732yO1LtnmyV3zRwWB1dOFvlrU/CWUZqIYe1+hIcsCacg=="
+      },
       "System.Configuration.ConfigurationManager": {
         "type": "Transitive",
         "resolved": "8.0.0",
@@ -693,7 +698,8 @@
           "Microsoft.OpenApi": "[2.13.0, )",
           "MySql.EntityFrameworkCore": "[10.0.7, )",
           "SQLitePCLRaw.lib.e_sqlite3": "[3.53.3, )",
-          "Scalar.AspNetCore": "[2.1.2, )"
+          "Scalar.AspNetCore": "[2.1.2, )",
+          "Swashbuckle.AspNetCore.SwaggerUI": "[11.0.1, )"
         }
       }
     }
