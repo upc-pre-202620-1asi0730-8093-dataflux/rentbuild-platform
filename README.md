@@ -24,7 +24,13 @@ $env:ASPNETCORE_ENVIRONMENT='Development'
 dotnet run --project RentBuild.Platform --no-launch-profile --urls http://127.0.0.1:5080
 ```
 
-Health: http://127.0.0.1:5080/health. Development API documentation: http://127.0.0.1:5080/scalar/v1.
+Health: http://127.0.0.1:5080/health.
+
+API documentation (also published in production unless `Documentation__Enabled=false`):
+
+- Swagger UI: http://127.0.0.1:5080/swagger
+- OpenAPI document: http://127.0.0.1:5080/openapi/v1.json
+- Scalar: http://127.0.0.1:5080/scalar/v1
 
 Development initializes SQLite under the ignored API data directory. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
 
@@ -39,6 +45,10 @@ Development initializes SQLite under the ignored API data directory. No users or
 ```powershell
 dotnet test
 ```
+
+## Deploy to Render
+
+`render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The default SQLite database resets on each deploy; for persistent data set `Database__Provider=MySql` and `ConnectionStrings__DefaultConnection` to a cloud MySQL. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
 
 ## Containers and external configuration
 
