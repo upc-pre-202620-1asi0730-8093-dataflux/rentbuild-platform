@@ -37,4 +37,30 @@ public sealed partial class ApiFlowsTests
         Assert.Equal("COMPLETED", (await Send(owner.Client, HttpMethod.Get, "rentals/" + rentalId))["status"]!.GetValue<string>());
         Assert.Equal("AVAILABLE", (await Send(owner.Client, HttpMethod.Get, "equipment/" + equipment))["status"]!.GetValue<string>());
     }
+
+    static string LimaDay(int offset = 0) =>
+        TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow.AddDays(offset), TimeZoneInfo.FindSystemTimeZoneById("America/Lima")).ToString("yyyy-MM-dd");
+
+    async Task<bool> Available(HttpClient c, int equipment) =>
+        (await Send(c, HttpMethod.Get, $"equipment/{equipment}/availability?startDate={LimaDay()}&endDate={LimaDay(1)}"))["available"]!.GetValue<bool>();
+
+    [Fact]
+    public async Task AvailabilityIsReservedOnApprovalAndReleasedOnReturn()
+    {
+        var owner = await Account("rental_company");
+        var builder = await Account("construction_company");
+        await Subscribe(owner.Client, owner.Id);
+        int equipment = Id(await Equipment(owner.Client, owner.Id));
+        Assert.True(await Available(builder.Client, equipment));
+
+        var request = await Request(builder, owner.Id, equipment);
+        request["status"] = "APPROVED";
+        await Send(owner.Client, HttpMethod.Put, "rental-requests/" + Id(request), request);
+        Assert.False(await Available(builder.Client, equipment));
+
+        int rentalId = (await List(owner.Client, "rentals")).Single(r => r!["equipmentId"]!.GetValue<int>() == equipment)!["id"]!.GetValue<int>();
+        await Send(owner.Client, HttpMethod.Post, "deliveries", new { rentalId, deliveredAt = DateTimeOffset.UtcNow, notes = "Delivered" }, 201);
+        await Send(owner.Client, HttpMethod.Post, "equipment-returns", new { rentalId, returnedAt = DateTimeOffset.UtcNow, notes = "Returned", maintenanceRequired = false }, 201);
+        Assert.True(await Available(builder.Client, equipment));
+    }
 }
