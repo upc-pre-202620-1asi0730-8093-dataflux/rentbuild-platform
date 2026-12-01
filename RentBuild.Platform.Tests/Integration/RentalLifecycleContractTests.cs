@@ -63,4 +63,28 @@ public sealed partial class ApiFlowsTests
         await Send(owner.Client, HttpMethod.Post, "equipment-returns", new { rentalId, returnedAt = DateTimeOffset.UtcNow, notes = "Returned", maintenanceRequired = false }, 201);
         Assert.True(await Available(builder.Client, equipment));
     }
+
+    [Fact]
+    public async Task DeliveryBeforeTheRentalStartsIsRejected()
+    {
+        var owner = await Account("rental_company");
+        var builder = await Account("construction_company");
+        await Subscribe(owner.Client, owner.Id);
+        int equipment = Id(await Equipment(owner.Client, owner.Id));
+        var request = await Send(builder.Client, HttpMethod.Post, "rental-requests", new
+        {
+            equipmentId = equipment,
+            constructionUserId = builder.Id,
+            rentalCompanyUserId = owner.Id,
+            startDate = DateTimeOffset.UtcNow.AddDays(5),
+            endDate = DateTimeOffset.UtcNow.AddDays(7),
+            status = "PENDING"
+        }, 201);
+        request["status"] = "APPROVED";
+        await Send(owner.Client, HttpMethod.Put, "rental-requests/" + Id(request), request);
+        int rentalId = (await List(owner.Client, "rentals")).Single(r => r!["equipmentId"]!.GetValue<int>() == equipment)!["id"]!.GetValue<int>();
+
+        await Send(owner.Client, HttpMethod.Post, "deliveries", new { rentalId, deliveredAt = DateTimeOffset.UtcNow, notes = "Too early" }, 400);
+        Assert.Equal("CONFIRMED", (await Send(owner.Client, HttpMethod.Get, "rentals/" + rentalId))["status"]!.GetValue<string>());
+    }
 }
