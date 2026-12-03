@@ -50,6 +50,20 @@
         "resolved": "2.6.2",
         "contentHash": "7oWOcvnntmMKNzDLsdxAYqApt+AjpRpP2CShjMfIa3umZ42UQMvH0tl1qAliYPNYO6vTdcGMqnRrCPmsfzTI1w=="
       },
+      "Cortex.Mediator": {
+        "type": "Transitive",
+        "resolved": "3.1.2",
+        "contentHash": "nA9xuzP5BFVI0NJM09oKAjtSuD0qoddR841y1gdFUNquWKs9XacBUmxoopRtCAPrz0GaKY1H0eO00ssxL0+iIA==",
+        "dependencies": {
+          "Microsoft.Extensions.Caching.Abstractions": "9.0.3",
+          "Microsoft.Extensions.Caching.Memory": "9.0.3",
+          "Microsoft.Extensions.Configuration.Abstractions": "9.0.3",
+          "Microsoft.Extensions.DependencyInjection": "9.0.3",
+          "Microsoft.Extensions.Logging.Abstractions": "9.0.3",
+          "Microsoft.Extensions.Options": "9.0.3",
+          "Scrutor": "6.0.1"
+        }
+      },
       "Google.Protobuf": {
         "type": "Transitive",
         "resolved": "3.32.0",
@@ -588,6 +602,15 @@
         "resolved": "2.1.2",
         "contentHash": "6F1xr+isEdUjwQ98MIOQbvVR2ru5YiHEuXDS5DMTAVweSLji9ejWQQJViGOWqB56fH+GktLuDAq2ifZF4gDMHw=="
       },
+      "Scrutor": {
+        "type": "Transitive",
+        "resolved": "6.0.1",
+        "contentHash": "5xKT6ND5GqnFzwSaYozHCJe75GFL8sPy4yw/iRFqeBFGlmqPNFpOg1T9Q0Gl2h76Cklt0ZTg6Ypkri5iUBKXsA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "8.0.1",
+          "Microsoft.Extensions.DependencyModel": "8.0.2"
+        }
+      },
       "SQLitePCLRaw.bundle_e_sqlite3": {
         "type": "Transitive",
         "resolved": "2.1.11",
@@ -705,6 +728,7 @@
         "type": "Project",
         "dependencies": {
           "BCrypt.Net-Next": "[4.2.0, )",
+          "Cortex.Mediator": "[3.1.2, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.8, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.8, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.8, )",

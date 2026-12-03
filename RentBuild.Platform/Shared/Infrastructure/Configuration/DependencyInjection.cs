@@ -1,3 +1,4 @@
+using Cortex.Mediator.DependencyInjection;
 using RentBuild.Platform.Iam.Application.QueryServices;
 using RentBuild.Platform.Iam.Application.Internal.QueryServices;
 using RentBuild.Platform.Iam.Application.Acl;
@@ -75,6 +76,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddBoundedContexts(this IServiceCollection services)
     {
+        services.AddCortexMediator([typeof(DependencyInjection)]);
         services.AddScoped<RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationProjection>();
         services.AddHostedService<RentBuild.Platform.Shared.Infrastructure.Notifications.NotificationEmailWorker>();
         services.AddHttpClient("Stripe", client => client.Timeout = TimeSpan.FromSeconds(10));
