@@ -92,18 +92,12 @@ app.UseExceptionHandler();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
-// API documentation: OpenAPI at /openapi/v1.json, Swagger UI at /swagger and Scalar at /scalar/v1.
+// API documentation: OpenAPI at /openapi/v1.json and Scalar at /scalar/v1.
 // Enabled by default so the deployed API exposes its contract; set Documentation:Enabled=false to hide it.
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing") || builder.Configuration.GetValue("Documentation:Enabled", true))
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/openapi/v1.json", "RentBuild Platform API v1");
-        options.RoutePrefix = "swagger";
-        options.DocumentTitle = "RentBuild Platform API";
-    });
 }
 using (var scope = app.Services.CreateScope())
 {

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local development and the Render blueprint use PostgreSQL instead of SQLite.
 - Repository listings are ordered by identifier on every database provider.
 
+### Removed
+- Swagger UI. Scalar at `/scalar/v1` is the interactive API reference.
+
 ## [1.0.0]
 
 ### Added
