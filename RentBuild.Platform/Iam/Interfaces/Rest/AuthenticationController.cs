@@ -14,11 +14,11 @@ namespace RentBuild.Platform.Iam.Interfaces.Rest;
 [ApiController, Route("api/v1/authentication")]
 public sealed class AuthenticationController(IUserCommandService commands, IUserQueryService queries) : ControllerBase
 {
-    [AllowAnonymous, HttpPost("sign-up")] public async Task<IActionResult> SignUp(SignUpResource input) => (await commands.Handle(AccountAssembler.Command(input))).ToAction(AccountAssembler.Resource, 201);
-    [AllowAnonymous, HttpPost("sign-in")] public async Task<IActionResult> SignIn(SignInResource input) => (await commands.Handle(AccountAssembler.Command(input))).ToAction(AccountAssembler.Resource);
-    [AllowAnonymous, HttpPost("password-recovery")] public async Task<IActionResult> Recover(RecoveryResource input) => (await commands.Handle(new RequestPasswordRecoveryCommand(input.Email))).ToAction(r => r, 202);
-    [AllowAnonymous, HttpPost("reset-password")] public async Task<IActionResult> Reset(ResetResource input) => (await commands.Handle(new ResetPasswordCommand(input.Token, input.Password))).ToAction(r => r);
-    [Authorize, HttpGet("me")]
+    [Responds(201, 400, 409), AllowAnonymous, HttpPost("sign-up")] public async Task<IActionResult> SignUp(SignUpResource input) => (await commands.Handle(AccountAssembler.Command(input))).ToAction(AccountAssembler.Resource, 201);
+    [Responds(200, 400, 401, 403), AllowAnonymous, HttpPost("sign-in")] public async Task<IActionResult> SignIn(SignInResource input) => (await commands.Handle(AccountAssembler.Command(input))).ToAction(AccountAssembler.Resource);
+    [Responds(202, 400, 503), AllowAnonymous, HttpPost("password-recovery")] public async Task<IActionResult> Recover(RecoveryResource input) => (await commands.Handle(new RequestPasswordRecoveryCommand(input.Email))).ToAction(r => r, 202);
+    [Responds(200, 400, 404), AllowAnonymous, HttpPost("reset-password")] public async Task<IActionResult> Reset(ResetResource input) => (await commands.Handle(new ResetPasswordCommand(input.Token, input.Password))).ToAction(r => r);
+    [Responds(200, 404), Authorize, HttpGet("me")]
     public async Task<IActionResult> Me()
     {
         var user = await queries.Current();
