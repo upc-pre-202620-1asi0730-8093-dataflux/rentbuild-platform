@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PostgreSQL as an optional database provider (`Database__Provider=Postgres`).
 
 ### Changed
+- Local development and the Render blueprint use PostgreSQL instead of SQLite.
 - Repository listings are ordered by identifier on every database provider.
 
 ## [1.0.0]

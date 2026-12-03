@@ -15,7 +15,7 @@ Se usaron como referencia los archivos aportados por el usuario:
 | Application/CommandServices y QueryServices | Interfaces y implementaciones separadas para los seis contextos |
 | Application/Internal/OutboundServices | Puertos de acceso a inventario, suscripciones, mantenimiento, identidad y perfiles |
 | Interfaces/Acl y adaptadores | Facades públicas y traducción entre proyecciones de contextos |
-| Infrastructure/Persistence/EntityFrameworkCore | Repositorios EF y AppDbContext; SQLite local y proveedor MySQL |
+| Infrastructure/Persistence/EntityFrameworkCore | Repositorios EF y AppDbContext; PostgreSQL en desarrollo y Render, MySQL en contenedores y SQLite en pruebas |
 | Interfaces/Rest/Resources y Transform | Recursos HTTP y ensambladores; no se devuelven hashes de contraseña ni agregados completos |
 | Result y ProblemDetails | Resultado de comandos y errores REST estructurados con código y estado |
 | AggregateRoot, eventos y unidad de trabajo | Eventos acumulados por el agregado, persistidos en la misma transacción y registrados tras commit |
