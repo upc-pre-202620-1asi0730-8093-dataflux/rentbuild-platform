@@ -6,7 +6,7 @@ namespace RentBuild.Platform.Shared.Interfaces.Rest;
 [ApiController, AllowAnonymous, Route("api/v1/capabilities")]
 public sealed class CapabilitiesController(IConfiguration configuration) : ControllerBase
 {
-    [HttpGet]
+    [Responds(200), HttpGet]
     public IActionResult Get() => Ok(new
     {
         verificationRequired = configuration.GetValue("Verification:Required", false),

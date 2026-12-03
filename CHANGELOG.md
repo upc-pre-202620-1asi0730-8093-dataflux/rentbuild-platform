@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Local development and the Render blueprint use PostgreSQL instead of SQLite.
+- The OpenAPI document declares the status codes of each endpoint and uses the scheme forwarded by the hosting proxy.
 - Repository listings are ordered by identifier on every database provider.
 
 ### Removed

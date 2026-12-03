@@ -12,8 +12,8 @@ namespace RentBuild.Platform.Rentals.Interfaces.Rest;
 [ApiController, Authorize, Route("api/v1/equipment-returns")]
 public sealed class EquipmentReturnsController(IRentalCommandService commands, IRentalQueryService queries) : ControllerBase
 {
-    [HttpGet] public async Task<IActionResult> List() => Ok((await queries.Returns()).Select(RentalAssembler.Resource));
-    [HttpPost]
+    [Responds(200), HttpGet] public async Task<IActionResult> List() => Ok((await queries.Returns()).Select(RentalAssembler.Resource));
+    [Responds(201, 400, 403, 404, 409), HttpPost]
     public async Task<IActionResult> Create(ReturnResource r)
     {
         Rule.Require(r.Id == 0, "New operations must have no id");

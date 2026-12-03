@@ -1,3 +1,4 @@
+using RentBuild.Platform.Shared.Interfaces.Rest;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using RentBuild.Platform.Iam.Application.Internal.OutboundServices;
@@ -10,14 +11,14 @@ public sealed record VerifyEmailResource(string Token, string Password);
 [ApiController, AllowAnonymous, Route("api/v1/authentication")]
 public sealed class EmailVerificationController(IEmailVerification verification) : ControllerBase
 {
-    [HttpPost("resend-email-verification")]
+    [Responds(202, 400, 503), HttpPost("resend-email-verification")]
     public async Task<IActionResult> Resend(ResendVerificationResource resource)
     {
         await verification.Resend(resource.Email);
         Response.Headers.CacheControl = "no-store";
         return Accepted();
     }
-    [HttpPost("verify-email")]
+    [Responds(204, 400, 503), HttpPost("verify-email")]
     public async Task<IActionResult> Verify(VerifyEmailResource resource)
     {
         await verification.Verify(resource.Token, resource.Password);
