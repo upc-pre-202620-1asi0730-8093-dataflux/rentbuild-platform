@@ -1,6 +1,6 @@
 # RentBuild Platform — DataFlux
 
-REST API for construction equipment rentals. Built with .NET 10, ASP.NET Core, Entity Framework Core, SQLite for local development and MySQL for containers. Domain, application, infrastructure and REST interfaces are organized into IAM, Profiles, Inventory, Rentals, Maintenance and Subscriptions.
+REST API for construction equipment rentals. Built with .NET 10, ASP.NET Core, Entity Framework Core, SQLite for local development, MySQL for containers and optional PostgreSQL for cloud deployments. Domain, application, infrastructure and REST interfaces are organized into IAM, Profiles, Inventory, Rentals, Maintenance and Subscriptions.
 
 ## Included workflows
 
@@ -48,7 +48,7 @@ dotnet test
 
 ## Deploy to Render
 
-`render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The default SQLite database resets on each deploy; for persistent data set `Database__Provider=MySql` and `ConnectionStrings__DefaultConnection` to a cloud MySQL. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
+`render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The default SQLite database resets on each deploy; for persistent data set `Database__Provider=Postgres` (or `MySql`) and `ConnectionStrings__DefaultConnection` to a cloud database. PostgreSQL uses the .NET format, not a `postgresql://` URL: `Host=HOST;Database=DB;Username=USER;Password=PASSWORD;SSL Mode=Require`. Start with an empty database and `Database__InitializeSchema=true`; existing SQLite data is not migrated. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
 
 ## Containers and external configuration
 

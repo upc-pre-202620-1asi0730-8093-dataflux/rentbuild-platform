@@ -23,9 +23,9 @@ public sealed partial class ApiFlowsTests(ApiFactory factory) : IClassFixture<Ap
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
         return (JsonNode.Parse(await r.Content.ReadAsStringAsync())!).AsArray();
     }
-    async Task<(HttpClient Client, int Id, string Email)> Account(string role)
+    async Task<(HttpClient Client, int Id, string Email)> Account(string role, HttpClient? client = null)
     {
-        var c = factory.CreateClient();
+        var c = client ?? factory.CreateClient();
         var email = Guid.NewGuid() + "@rentbuild.test";
         var user = await Send(c, HttpMethod.Post, "authentication/sign-up", new
         {

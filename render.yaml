@@ -1,8 +1,8 @@
 # Render Blueprint for the RentBuild Platform API.
 # Render > New > Blueprint > select this repository. It builds the existing Dockerfile.
 # Database: SQLite on the instance by default (data resets on each deploy, enough for the demo).
-# For persistent data, set Database__Provider=MySql and ConnectionStrings__DefaultConnection
-# to a cloud MySQL (for example TiDB Cloud) in the Render dashboard.
+# For persistent data, set Database__Provider=Postgres (or MySql) and ConnectionStrings__DefaultConnection
+# to a cloud database in the Render dashboard. Never commit the connection string.
 services:
   - type: web
     name: rentbuild-platform

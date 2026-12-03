@@ -18,22 +18,17 @@ public sealed class CheckoutService(AppDbContext db, IStripeGateway stripe, ICur
         Available();
         actor.RequireRole("rental_company");
         int owner = actor.UserId;
-        var now = DateTimeOffset.UtcNow;
-        var reserved = await work.ExecuteAsync(async () =>
+        var reserved = await Reserve(owner, planId);
+        if (reserved.PlanId != planId)
         {
-            var plan = Rule.Found(await db.Set<SubscriptionPlan>().FindAsync(planId), "Plan");
-            Rule.Require(plan.Status == "ACTIVE", "Inactive plan");
-            Rule.Require(!await db.Set<UserSubscription>().AnyAsync(s => s.UserId == owner && s.Status == "ACTIVE" && s.EndDate > now), "An active subscription already exists", ErrorKind.Conflict);
-            var pending = await db.Set<SubscriptionCheckout>().SingleOrDefaultAsync(c => c.UserId == owner && c.Status == "PENDING");
-            if (pending is not null)
-            {
-                Rule.Require(pending.PlanId == planId, "Complete or expire the pending checkout first", ErrorKind.Conflict);
-                return pending;
-            }
-            var checkout = new SubscriptionCheckout { UserId = owner, PlanId = planId, AmountMinor = checked((long)decimal.Round(plan.PriceAmount * 100, 0)) };
-            db.Add(checkout);
-            return checkout;
-        });
+            Rule.Require(reserved.SessionId is not null, "Previous checkout is still being prepared", ErrorKind.Conflict, "CHECKOUT_PENDING");
+            var previous = await Reconcile(reserved.Reference, await stripe.Expire(reserved.SessionId!), owner);
+            Rule.Require(previous.Status != "PAID", "The previous checkout was already paid", ErrorKind.Conflict, "CHECKOUT_ALREADY_PAID");
+            Rule.Require(previous.Status == "EXPIRED", "The previous checkout is still pending", ErrorKind.Conflict, "CHECKOUT_PENDING");
+
+            reserved = await Reserve(owner, planId);
+            Rule.Require(reserved.PlanId == planId, "Another checkout is already pending", ErrorKind.Conflict, "CHECKOUT_PENDING");
+        }
         StripeSession session;
         if (reserved.SessionId is null)
         {
@@ -44,6 +39,20 @@ public sealed class CheckoutService(AppDbContext db, IStripeGateway stripe, ICur
             session = await stripe.Retrieve(reserved.SessionId);
         return await Reconcile(reserved.Reference, session, owner);
     }
+    private Task<SubscriptionCheckout> Reserve(int owner, int planId) => work.ExecuteAsync(async () =>
+    {
+        var now = DateTimeOffset.UtcNow;
+        var plan = Rule.Found(await db.Set<SubscriptionPlan>().FindAsync(planId), "Plan");
+        Rule.Require(plan.Status == "ACTIVE", "Inactive plan");
+        Rule.Require(!await db.Set<UserSubscription>().AnyAsync(s => s.UserId == owner && s.Status == "ACTIVE" && s.EndDate > now), "An active subscription already exists", ErrorKind.Conflict);
+        var pending = await db.Set<SubscriptionCheckout>().AsNoTracking().SingleOrDefaultAsync(c => c.UserId == owner && c.Status == "PENDING");
+        if (pending is not null)
+            return pending;
+
+        var checkout = new SubscriptionCheckout { UserId = owner, PlanId = planId, AmountMinor = checked((long)decimal.Round(plan.PriceAmount * 100, 0)) };
+        db.Add(checkout);
+        return checkout;
+    });
     public async Task<CheckoutResult> Confirm(string reference)
     {
         Available();

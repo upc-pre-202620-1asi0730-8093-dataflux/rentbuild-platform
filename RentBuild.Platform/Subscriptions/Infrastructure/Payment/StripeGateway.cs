@@ -46,11 +46,29 @@ public sealed class StripeGateway(IHttpClientFactory clients, IConfiguration con
     }
     public async Task<StripeSession> Retrieve(string sessionId)
     {
-        Rule.Require(Regex.IsMatch(sessionId, "^cs_test_[A-Za-z0-9_]+$"), "Invalid test session");
+        ValidateSessionId(sessionId);
         using var client = Client();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/v1/checkout/sessions/" + sessionId);
         return await Send(client, request);
     }
+    public async Task<StripeSession> Expire(string sessionId)
+    {
+        ValidateSessionId(sessionId);
+        using var client = Client();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/checkout/sessions/{sessionId}/expire");
+        try
+        {
+            return await Send(client, request);
+        }
+        catch (DomainRuleException e) when (e.Code == "STRIPE_PROVIDER")
+        {
+            // Stripe can reject expiration if payment or expiration already won the race.
+            return await Retrieve(sessionId);
+        }
+    }
+    private static void ValidateSessionId(string sessionId) =>
+        Rule.Require(Regex.IsMatch(sessionId, "^cs_test_[A-Za-z0-9_]+$"), "Invalid test session");
+
     private static async Task<StripeSession> Send(HttpClient client, HttpRequestMessage request)
     {
         try

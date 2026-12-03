@@ -16,8 +16,8 @@ public class BaseRepository<T>(AppDbContext db) : IBaseRepository<T> where T : A
     }
     public Task<T?> FindByIdAsync(int id) => Query(true).FirstOrDefaultAsync(x => x.Id == id);
     public Task<T?> FindByIdAsNoTrackingAsync(int id) => Query(false).FirstOrDefaultAsync(x => x.Id == id);
-    public Task<List<T>> ListAsync() => Query(true).ToListAsync();
-    public Task<List<T>> ListAsNoTrackingAsync() => Query(false).ToListAsync();
+    public Task<List<T>> ListAsync() => Query(true).OrderBy(x => x.Id).ToListAsync();
+    public Task<List<T>> ListAsNoTrackingAsync() => Query(false).OrderBy(x => x.Id).ToListAsync();
     public async Task AddAsync(T entity) => await db.Set<T>().AddAsync(entity);
     public void Remove(T entity) => db.Set<T>().Remove(entity);
 }

@@ -20,5 +20,6 @@ public interface IStripeGateway
     }
     Task<StripeSession> Create(string reference, int planId, long amount, DateTimeOffset expiresAt);
     Task<StripeSession> Retrieve(string sessionId);
+    Task<StripeSession> Expire(string sessionId);
     string? VerifyWebhook(byte[] payload, string? signature);
 }
