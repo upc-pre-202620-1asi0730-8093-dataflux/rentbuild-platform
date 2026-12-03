@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Cortex.Mediator publishes domain events to their handlers inside the command transaction.
 - PostgreSQL as an optional database provider (`Database__Provider=Postgres`).
 
 ### Changed
