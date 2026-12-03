@@ -15,13 +15,13 @@ Se usaron como referencia los archivos aportados por el usuario:
 | Application/CommandServices y QueryServices | Interfaces y implementaciones separadas para los seis contextos |
 | Application/Internal/OutboundServices | Puertos de acceso a inventario, suscripciones, mantenimiento, identidad y perfiles |
 | Interfaces/Acl y adaptadores | Facades públicas y traducción entre proyecciones de contextos |
-| Infrastructure/Persistence/EntityFrameworkCore | Repositorios EF y AppDbContext; SQLite local y proveedor MySQL |
+| Infrastructure/Persistence/EntityFrameworkCore | Repositorios EF y AppDbContext; PostgreSQL en desarrollo y Render, MySQL en contenedores y SQLite en pruebas |
 | Interfaces/Rest/Resources y Transform | Recursos HTTP y ensambladores; no se devuelven hashes de contraseña ni agregados completos |
 | Result y ProblemDetails | Resultado de comandos y errores REST estructurados con código y estado |
 | AggregateRoot, eventos y unidad de trabajo | Eventos acumulados por el agregado, persistidos en la misma transacción y registrados tras commit |
 
 DDD se comprueba con reglas ejecutables, no solo con carpetas. Las pruebas de arquitectura rechazan ASP.NET/EF y referencias a otros contextos en Domain; también rechazan infraestructura o controladores en Application. Las pruebas de API verifican transacciones de aprobación y devolución, permisos y concurrencia.
 
-Las decisiones operativas de esta adaptación son explícitas: los servicios de aplicación coordinan comandos directamente, sin depender de Cortex.Mediator; la unidad de trabajo maneja la transacción y los eventos; SQLite permite un arranque comprobable sin servidor de base de datos. MySQL queda disponible mediante configuración. El bootstrap de esquema se explica en README y no equivale a la estrategia de migraciones del ejemplo.
+Las decisiones operativas de esta adaptación son explícitas: los servicios de aplicación coordinan comandos y consultas directamente; la unidad de trabajo maneja la transacción y publica cada evento de dominio con Cortex.Mediator (`DomainEventRaised`), cuyos handlers registran el evento y crean la notificación en la misma transacción; SQLite permite un arranque comprobable sin servidor de base de datos. MySQL queda disponible mediante configuración. El bootstrap de esquema se explica en README y no equivale a la estrategia de migraciones del ejemplo.
 
 No se incluyen Publishing, tutoriales ni datos del ejemplo porque no pertenecen al dominio RentBuild. No se crea autoría ni historia Git de los profesores o integrantes; la división de commits se entrega como parches para revisión y confirmación por sus autores reales.

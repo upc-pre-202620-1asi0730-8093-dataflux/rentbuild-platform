@@ -1,6 +1,6 @@
 # RentBuild Platform — DataFlux
 
-REST API for construction equipment rentals. Built with .NET 10, ASP.NET Core, Entity Framework Core, SQLite for local development, MySQL for containers and optional PostgreSQL for cloud deployments. Domain, application, infrastructure and REST interfaces are organized into IAM, Profiles, Inventory, Rentals, Maintenance and Subscriptions.
+REST API for construction equipment rentals. Built with .NET 10, ASP.NET Core, Entity Framework Core, PostgreSQL for local development and the Render deployment, MySQL for the container stack and SQLite for the automated tests. Domain, application, infrastructure and REST interfaces are organized into IAM, Profiles, Inventory, Rentals, Maintenance and Subscriptions.
 
 ## Included workflows
 
@@ -15,9 +15,10 @@ Notification projections commit inside the originating business transaction. Ext
 
 ## Run locally
 
-Prerequisites: .NET SDK 10 and Node 24 for the accompanying frontends.
+Prerequisites: .NET SDK 10, Docker for the local PostgreSQL and Node 24 for the accompanying frontends.
 
 ```powershell
+docker compose -f compose.postgres.yml up -d --wait
 dotnet restore --locked-mode
 dotnet build
 $env:ASPNETCORE_ENVIRONMENT='Development'
@@ -28,11 +29,10 @@ Health: http://127.0.0.1:5080/health.
 
 API documentation (also published in production unless `Documentation__Enabled=false`):
 
-- Swagger UI: http://127.0.0.1:5080/swagger
 - OpenAPI document: http://127.0.0.1:5080/openapi/v1.json
 - Scalar: http://127.0.0.1:5080/scalar/v1
 
-Development initializes SQLite under the ignored API data directory. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
+Development creates its tables in the PostgreSQL from `compose.postgres.yml` (127.0.0.1:5435), whose data is kept in a Docker volume. Data from an earlier local SQLite file is not migrated. No users or demonstration passwords are supplied. Register from RentBuild Webapp. Production requires an explicit JWT signing key and database configuration.
 
 ## Tests
 
@@ -48,7 +48,7 @@ dotnet test
 
 ## Deploy to Render
 
-`render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The default SQLite database resets on each deploy; for persistent data set `Database__Provider=Postgres` (or `MySql`) and `ConnectionStrings__DefaultConnection` to a cloud database. PostgreSQL uses the .NET format, not a `postgresql://` URL: `Host=HOST;Database=DB;Username=USER;Password=PASSWORD;SSL Mode=Require`. Start with an empty database and `Database__InitializeSchema=true`; existing SQLite data is not migrated. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
+`render.yaml` defines the API as a Docker web service. In Render choose New > Blueprint and select this repository. Render builds the Dockerfile, generates `Jwt__Key` and allows the deployed webapp origin. The blueprint uses PostgreSQL: create the database first and enter `ConnectionStrings__DefaultConnection` in the dashboard. PostgreSQL uses the .NET format, not a `postgresql://` URL: `Host=HOST;Database=DB;Username=USER;Password=PASSWORD;SSL Mode=Require`. Start with an empty database and `Database__InitializeSchema=true`; existing SQLite data is not migrated. After deploying, point the webapp's `VITE_API_BASE_URL` to `https://<service>.onrender.com/api/v1` with `VITE_USE_FAKE_API=false`.
 
 ## Containers and external configuration
 

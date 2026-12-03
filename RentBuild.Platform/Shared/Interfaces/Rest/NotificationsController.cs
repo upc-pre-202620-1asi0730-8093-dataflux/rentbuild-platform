@@ -13,7 +13,7 @@ namespace RentBuild.Platform.Shared.Interfaces.Rest;
 [ApiController, Authorize, Route("api/v1")]
 public sealed class NotificationsController(AppDbContext db, ICurrentActor actor) : ControllerBase
 {
-    [HttpGet("{inbox:regex(^(iam|profile|inventory|rental|maintenance|subscriptions)-notifications$)}")]
+    [Responds(200), HttpGet("{inbox:regex(^(iam|profile|inventory|rental|maintenance|subscriptions)-notifications$)}")]
     public async Task<IActionResult> List(string inbox, [FromQuery] int limit = 200)
     {
         var source = Source(inbox);
@@ -24,7 +24,7 @@ public sealed class NotificationsController(AppDbContext db, ICurrentActor actor
             .Take(Math.Clamp(limit, 1, 500)).ToListAsync();
         return Ok(items.Select(Resource));
     }
-    [HttpPatch("{inbox:regex(^(iam|profile|inventory|rental|maintenance|subscriptions)-notifications$)}/{id:long}/read")]
+    [Responds(200, 404), HttpPatch("{inbox:regex(^(iam|profile|inventory|rental|maintenance|subscriptions)-notifications$)}/{id:long}/read")]
     public async Task<IActionResult> Read(string inbox, long id)
     {
         var source = Source(inbox);

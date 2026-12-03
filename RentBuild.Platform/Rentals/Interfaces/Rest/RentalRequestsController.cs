@@ -13,19 +13,19 @@ namespace RentBuild.Platform.Rentals.Interfaces.Rest;
 [ApiController, Authorize, Route("api/v1/rental-requests")]
 public sealed class RentalRequestsController(IRentalCommandService commands, IRentalQueryService queries) : ControllerBase
 {
-    [HttpGet] public async Task<IActionResult> List() => Ok((await queries.Requests()).Select(RentalAssembler.Resource));
-    [HttpGet("{id:int}")] public async Task<IActionResult> Find(int id) => Ok(RentalAssembler.Resource(await queries.Request(id)));
-    [HttpPost]
+    [Responds(200), HttpGet] public async Task<IActionResult> List() => Ok((await queries.Requests()).Select(RentalAssembler.Resource));
+    [Responds(200, 403, 404), HttpGet("{id:int}")] public async Task<IActionResult> Find(int id) => Ok(RentalAssembler.Resource(await queries.Request(id)));
+    [Responds(201, 400, 403, 404, 409), HttpPost]
     public async Task<IActionResult> Submit(RentalRequestResource r)
     {
         Rule.Require(r.Id == 0 && r.Status == "PENDING", "New request must be pending and have no id");
         return (await commands.Handle(RentalAssembler.Command(r))).ToAction(RentalAssembler.Resource, 201);
     }
-    [HttpPut("{id:int}")]
+    [Responds(200, 400, 403, 404, 409), HttpPut("{id:int}")]
     public async Task<IActionResult> Decide(int id, RentalRequestResource r)
     {
         Rule.Require((r.Id == 0 || r.Id == id) && Enum.TryParse<RentalRequestStatus>(r.Status, false, out var target) && Enum.IsDefined(target), "Invalid request decision");
         return (await commands.Handle(new DecideRentalRequestCommand(id, Enum.Parse<RentalRequestStatus>(r.Status)))).ToAction(RentalAssembler.Resource);
     }
-    [HttpPatch("{id:int}/period")] public async Task<IActionResult> Period(int id, PeriodResource r) => (await commands.Handle(new RescheduleRentalRequestCommand(id, r.StartDate, r.EndDate))).ToAction(RentalAssembler.Resource);
+    [Responds(200, 400, 403, 404, 409), HttpPatch("{id:int}/period")] public async Task<IActionResult> Period(int id, PeriodResource r) => (await commands.Handle(new RescheduleRentalRequestCommand(id, r.StartDate, r.EndDate))).ToAction(RentalAssembler.Resource);
 }

@@ -3,6 +3,7 @@ using System.Text;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RentBuild.Platform.Iam.Infrastructure.Tokens.Jwt.Services;
@@ -10,6 +11,7 @@ using RentBuild.Platform.Iam.Domain.Repositories;
 using RentBuild.Platform.Shared.Infrastructure.Configuration;
 using RentBuild.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using RentBuild.Platform.Shared.Infrastructure.Pipeline;
+using RentBuild.Platform.Shared.Interfaces.Rest;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +19,15 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddBoundedContexts();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddOperationTransformer<ResponsesTransformer>());
+// The hosting proxy terminates TLS; only the scheme is taken from it, so the OpenAPI document publishes https URLs.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = null;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "data"));
 builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "data", "keys")));
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
@@ -88,22 +98,17 @@ builder.Services.AddAuthorization();
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://127.0.0.1:5173", "http://localhost:5173"];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader()));
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
-// API documentation: OpenAPI at /openapi/v1.json, Swagger UI at /swagger and Scalar at /scalar/v1.
+// API documentation: OpenAPI at /openapi/v1.json and Scalar at /scalar/v1.
 // Enabled by default so the deployed API exposes its contract; set Documentation:Enabled=false to hide it.
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing") || builder.Configuration.GetValue("Documentation:Enabled", true))
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/openapi/v1.json", "RentBuild Platform API v1");
-        options.RoutePrefix = "swagger";
-        options.DocumentTitle = "RentBuild Platform API";
-    });
 }
 using (var scope = app.Services.CreateScope())
 {
