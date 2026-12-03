@@ -94,7 +94,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             model.Entity(entity.ClrType).Ignore(nameof(AggregateRoot.DomainEvents));
         }
-        // One UTC representation works with both SQLite and MySQL providers.
+        // One UTC representation works with the SQLite, MySQL and PostgreSQL providers.
         foreach (var property in model.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
         {
             if (property.ClrType == typeof(DateTimeOffset))

@@ -27,6 +27,8 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
     var connection = configuration.GetConnectionString("DefaultConnection") ?? "Data Source=data/rentbuild.db";
     if (provider.Equals("MySql", StringComparison.OrdinalIgnoreCase))
         options.UseMySQL(connection);
+    else if (provider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+        options.UseNpgsql(connection);
     else if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
     {
         var sqlite = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connection);
@@ -35,7 +37,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
         options.UseSqlite(sqlite.ToString());
     }
     else
-        throw new InvalidOperationException("Supported database providers: Sqlite, MySql");
+        throw new InvalidOperationException("Supported database providers: Sqlite, MySql, Postgres");
 });
 var key = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(key))
