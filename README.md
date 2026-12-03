@@ -29,7 +29,6 @@ Health: http://127.0.0.1:5080/health.
 
 API documentation (also published in production unless `Documentation__Enabled=false`):
 
-- Swagger UI: http://127.0.0.1:5080/swagger
 - OpenAPI document: http://127.0.0.1:5080/openapi/v1.json
 - Scalar: http://127.0.0.1:5080/scalar/v1
 
