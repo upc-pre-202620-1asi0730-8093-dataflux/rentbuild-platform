@@ -1,8 +1,7 @@
 # Render Blueprint for the RentBuild Platform API.
 # Render > New > Blueprint > select this repository. It builds the existing Dockerfile.
-# Database: SQLite on the instance by default (data resets on each deploy, enough for the demo).
-# For persistent data, set Database__Provider=Postgres (or MySql) and ConnectionStrings__DefaultConnection
-# to a cloud database in the Render dashboard. Never commit the connection string.
+# Database: PostgreSQL. Create it first and enter ConnectionStrings__DefaultConnection in the Render
+# dashboard, in .NET format (see README.md). Never commit the connection string.
 services:
   - type: web
     name: rentbuild-platform
@@ -15,11 +14,11 @@ services:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: Database__Provider
-        value: Sqlite
+        value: Postgres
       - key: Database__InitializeSchema
         value: "true"
       - key: ConnectionStrings__DefaultConnection
-        value: Data Source=/app/data/rentbuild.db
+        sync: false
       - key: Jwt__Key
         generateValue: true
       - key: Documentation__Enabled
